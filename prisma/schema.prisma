@@ -1,0 +1,105 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+enum TipoUsuario {
+  PESSOA
+  LOJA
+}
+
+enum PlanoUsuario {
+  GRATUITO
+  BASICO
+  DESTAQUE
+}
+
+enum CategoriaAnuncio {
+  EMPREGOS
+  IMOVEIS
+  SERVICOS
+  COMPRA_E_VENDA
+  PROMOCOES_DE_LOJAS
+  EVENTOS
+}
+
+enum StatusAnuncio {
+  PENDENTE
+  ATIVO
+  EXPIRADO
+  REPROVADO
+}
+
+enum StatusPagamento {
+  PENDENTE
+  APROVADO
+  RECUSADO
+  CANCELADO
+}
+
+model User {
+  id              String       @id @default(cuid())
+  nome            String
+  email           String       @unique
+  senha           String
+  whatsapp        String
+  tipo            TipoUsuario  @default(PESSOA)
+  plano           PlanoUsuario @default(GRATUITO)
+  planoVencimento DateTime?
+  logoUrl         String?
+  descricaoLoja   String?
+  criadoEm        DateTime     @default(now())
+
+  anuncios   Anuncio[]
+  pagamentos Pagamento[]
+}
+
+model Anuncio {
+  id              String           @id @default(cuid())
+  titulo          String
+  descricao       String
+  categoria       CategoriaAnuncio
+  preco           Decimal?         @db.Decimal(10, 2)
+  fotos           String[]
+  whatsappContato String
+  userId          String
+  status          StatusAnuncio    @default(PENDENTE)
+  destacado       Boolean          @default(false)
+  visualizacoes   Int              @default(0)
+  criadoEm        DateTime         @default(now())
+  expiraEm        DateTime
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([categoria, status, destacado])
+  @@index([userId])
+}
+
+model Banner {
+  id             String   @id @default(cuid())
+  imagemUrl      String
+  linkDestino    String
+  anuncianteNome String
+  ativo          Boolean  @default(true)
+  inicioEm       DateTime
+  fimEm          DateTime
+  cliques        Int      @default(0)
+}
+
+model Pagamento {
+  id            String          @id @default(cuid())
+  userId        String
+  plano         PlanoUsuario
+  valor         Decimal         @db.Decimal(10, 2)
+  status        StatusPagamento @default(PENDENTE)
+  mercadoPagoId String?         @unique
+  criadoEm      DateTime        @default(now())
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId, status])
+}
